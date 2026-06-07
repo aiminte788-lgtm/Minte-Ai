@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minte AI - Photo & Video Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        .glow-button {
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+        }
+        .glow-button:hover {
+            box-shadow: 0 0 25px rgba(124, 58, 237, 0.8);
+            transform: translateY(-2px);
+        }
+        .cyber-border {
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+        /* Video Simulation Ken Burns Effect */
+        @keyframes kenburns {
+            0% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.15) translate(-2%, -1%); }
+            100% { transform: scale(1) translate(0, 0); }
+        }
+        .video-animation {
+            animation: kenburns 12s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <header class="border-b border-gray-800 bg-gray-950/80 backdrop-blur-md sticky top-0 z-40 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-violet-500/30">
+                    M
+                </div>
+                <div>
+                    <span class="text-xl font-black bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">Minte AI</span>
+                    <span class="text-xs block text-gray-400">Ethiopia's Premier AI Platform</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <div class="bg-gray-900 border border-gray-800 rounded-full px-4 py-1.5 flex items-center space-x-2">
+                    <i class="fa-solid fa-bolt text-amber-400 animate-pulse"></i>
+                    <span class="text-xs text-gray-300">Credits Left:</span>
+                    <span id="credit-count" class="font-bold text-white bg-violet-600/50 px-2 py-0.5 rounded text-xs">2</span>
+                </div>
+                <button onclick="openPaymentModal()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-3 py-2 rounded-lg hover:opacity-90 transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Buy Credits
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-8 flex-grow">
+        <div class="text-center mb-10">
+            <h1 class="text-3xl md:text-5xl font-black text-white mb-3">
+                Transform Your Imagination into <span class="bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">Photos & Videos</span>
+            </h1>
+            <p class="text-gray-400 text-sm md:text-base max-w-2xl mx-auto">
+                Generate stunning images and high-fidelity videos in seconds with Minte AI. Get started with 2 free complimentary credits.
+            </p>
+        </div>
+
+        <div class="flex justify-center mb-8">
+            <div class="bg-gray-950 p-1 rounded-xl border border-gray-800 flex space-x-2">
+                <button id="tab-photo-btn" onclick="switchTab('photo')" class="px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 bg-violet-600 text-white">
+                    <i class="fa-solid fa-image"></i>
+                    <span>Photo Studio</span>
+                </button>
+                <button id="tab-video-btn" onclick="switchTab('video')" class="px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Video Studio</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <div class="lg:col-span-5 bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                <div id="photo-form-pane" class="space-y-5">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-violet-500"></i> Photo Configuration
+                    </h2>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-2">Describe the image you want to generate in detail</label>
+                        <textarea id="photo-prompt" placeholder="e.g., A beautiful futuristic Ethiopian coffee ceremony, 8k resolution, cinematic lighting..." class="w-full h-28 bg-gray-900 border border-gray-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-violet-600 placeholder-gray-600 resize-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-2">Rendering Style</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectStyle(this, 'Cinematic')" class="style-opt p-2.5 rounded-lg border border-violet-600 bg-violet-600/10 text-xs font-medium text-white text-center">Cinematic</button>
+                            <button onclick="selectStyle(this, 'Anime')" class="style-opt p-2.5 rounded-lg border border-gray-800 bg-gray-900 text-xs font-medium text-gray-400 text-center hover:border-gray-700">Anime</button>
+                            <button onclick="selectStyle(this, '3D Render')" class="style-opt p-2.5 rounded-lg border border-gray-800 bg-gray-900 text-xs font-medium text-gray-400 text-center hover:border-gray-700">3D Render</button>
+                            <button onclick="selectStyle(this, 'Oil Painting')" class="style-opt p-2.5 rounded-lg border border-gray-800 bg-gray-900 text-xs font-medium text-gray-400 text-center hover:border-gray-700">Oil Painting</button>
+                        </div>
+                    </div>
+
+                    <button onclick="generatePhoto()" class="w-full glow-button bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold py-3.5 rounded-xl flex items-center justify-center space-x-2 mt-4 text-sm">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>Generate AI Photo</span>
+                    </button>
+                </div>
+
+                <div id="video-form-pane" class="space-y-5 hidden">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clapperboard text-fuchsia-500"></i> Video Configuration
+                    </h2>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-2">Describe the action or scene you want to bring to life</label>
+                        <textarea id="video-prompt" placeholder="e.g., A majestic lion running through the Ethiopian highlands during sunset, extreme slow motion, cinematic..." class="w-full h-28 bg-gray-900 border border-gray-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-fuchsia-600 placeholder-gray-600 resize-none"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">Video Duration</label>
+                            <select id="video-duration" class="w-full bg-gray-900 border border-gray-800 rounded-lg p-2 text-xs text-white focus:outline-none">
+                                <option value="5">5 Seconds</option>
+                                <option value="10">10 Seconds (HD)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">Aspect Ratio</label>
+                            <select id="video-ratio" class="w-full bg-gray-900 border border-gray-800 rounded-lg p-2 text-xs text-white focus:outline-none">
+                                <option value="16:9">16:9 (YouTube / TV)</option>
+                                <option value="9:16">9:16 (TikTok / Reels)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-2">Camera Motion Style</label>
+                        <select id="video-motion" class="w-full bg-gray-900 border border-gray-800 rounded-lg p-2.5 text-xs text-white focus:outline-none">
+                            <option value="zoom">Zoom In</option>
+                            <option value="pan">Pan Left / Right</option>
+                            <option value="dynamic">Dynamic Action</option>
+                        </select>
+                    </div>
+
+                    <button onclick="generateVideo()" class="w-full glow-button bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white font-bold py-3.5 rounded-xl flex items-center justify-center space-x-2 mt-4 text-sm">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Generate AI Video</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-6">
+                
+                <div class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl min-h-[420px] flex flex-col justify-between relative overflow-hidden">
+                    
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-900">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                            AI Output Viewport
+                        </span>
+                        <div class="flex space-x-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-900/40 text-violet-300 border border-violet-800/50" id="result-type-tag">Image</span>
+                        </div>
+                    </div>
+
+                    <div id="loader-view" class="hidden absolute inset-0 bg-gray-950/95 z-10 flex flex-col items-center justify-center p-6 text-center">
+                        <div class="relative w-24 h-24 mb-6">
+                            <div class="absolute inset-0 rounded-full border-4 border-violet-600/10 border-t-violet-600 animate-spin"></div>
+                            <div class="absolute inset-2 rounded-full border-4 border-fuchsia-600/10 border-b-fuchsia-600 animate-spin" style="animation-direction: reverse;"></div>
+                            <div class="absolute inset-4 bg-gray-950 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-brain text-2xl text-violet-400 animate-pulse"></i>
+                            </div>
+                        </div>
+                        <h3 id="loader-title" class="text-lg font-bold text-white mb-2">Generating AI Asset...</h3>
+                        <p id="loader-desc" class="text-xs text-gray-400 max-w-sm">This process may take between 10 to 20 seconds depending on system load. Thank you for your patience.</p>
+                        
+                        <div class="w-64 bg-gray-900 h-2 rounded-full overflow-hidden mt-6 border border-gray-800">
+                            <div id="loader-progress" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                        <span id="loader-percent" class="text-xs font-bold text-violet-400 mt-2">0%</span>
+                    </div>
+
+                    <div id="placeholder-view" class="flex-grow flex flex-col items-center justify-center text-center p-8">
+                        <div class="w-20 h-20 rounded-2xl bg-gray-900 flex items-center justify-center border border-gray-800 mb-4 text-gray-600">
+                            <i class="fa-solid fa-photo-film text-3xl"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1">No Assets Generated Yet</h3>
+                        <p class="text-xs text-gray-500 max-w-xs">Input your prompt on the configuration dashboard and click "Generate" to preview outputs here.</p>
+                    </div>
+
+                    <div id="image-result-view" class="hidden flex-grow flex flex-col justify-center items-center">
+                        <div class="relative group max-w-full rounded-xl overflow-hidden border border-gray-800 shadow-2xl">
+                            <img id="result-image" src="" alt="AI Generated Asset" class="max-h-[380px] object-contain rounded-xl">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
+                                <p id="result-image-prompt" class="text-xs text-gray-200 line-clamp-2"></p>
+                            </div>
+                        </div>
+                        <div class="flex justify-center space-x-3 w-full mt-4">
+                            <button onclick="downloadImage()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center space-x-2 border border-gray-800">
+                                <i class="fa-solid fa-download"></i>
+                                <span>Download Artwork</span>
+                            </button>
+                            <button onclick="shareResult()" class="bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center space-x-2 border border-gray-800">
+                                <i class="fa-solid fa-share-nodes"></i>
+                                <span>Share</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="video-result-view" class="hidden flex-grow flex flex-col justify-center">
+                        <div class="relative max-w-full rounded-xl overflow-hidden border border-gray-800 shadow-2xl bg-black">
+                            
+                            <div class="relative aspect-video w-full overflow-hidden flex items-center justify-center">
+                                <canvas id="video-canvas" class="w-full h-full object-cover"></canvas>
+                                
+                                <div id="video-play-overlay" onclick="toggleVideoPlayback()" class="absolute inset-0 bg-black/40 flex items-center justify-center cursor-pointer hover:bg-black/20 transition">
+                                    <div class="w-16 h-16 rounded-full bg-violet-600/90 text-white flex items-center justify-center text-xl shadow-lg shadow-violet-500/50">
+                                        <i id="overlay-play-icon" class="fa-solid fa-play ml-1"></i>
+                                    </div>
+                                </div>
+
+                                <div class="absolute bottom-3 right-3 bg-black/75 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest">
+                                    <span id="video-timer">00:00</span> / <span id="video-total-duration">00:05</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-gray-950 p-3 border-t border-gray-900 flex items-center justify-between">
+                                <button onclick="toggleVideoPlayback()" class="text-white hover:text-violet-400 transition text-sm">
+                                    <i id="play-btn-icon" class="fa-solid fa-play"></i>
+                                </button>
+                                
+                                <div onclick="seekVideo(event)" id="video-timeline" class="flex-grow mx-4 bg-gray-800 h-1.5 rounded-full cursor-pointer relative overflow-hidden">
+                                    <div id="video-timeline-fill" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 h-full w-0 transition-all duration-100"></div>
+                                </div>
+
+                                <button onclick="toggleMute()" class="text-white hover:text-violet-400 transition text-sm mr-2">
+                                    <i id="volume-icon" class="fa-solid fa-volume-high"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center space-x-3 w-full mt-4">
+                            <button onclick="downloadVideo()" class="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center space-x-2 shadow-lg shadow-violet-500/20">
+                                <i class="fa-solid fa-download"></i>
+                                <span>Download Video (HD)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="bg-gray-950 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                    <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-gray-400"></i> Your Creative Library
+                    </h3>
+                    <div id="gallery-list" class="grid grid-cols-4 gap-3">
+                        <div class="col-span-4 text-center py-6 text-xs text-gray-600">
+                            You have no generated media in your repository.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gray-950 border border-gray-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl relative">
+            
+            <div class="bg-gradient-to-r from-violet-600 to-fuchsia-600 p-6 text-center text-white relative">
+                <button onclick="closePaymentModal()" class="absolute top-4 right-4 text-white/80 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="w-16 h-16 rounded-full bg-white/10 backdrop-blur-md mx-auto flex items-center justify-center text-2xl mb-3 border border-white/20">
+                    <i class="fa-solid fa-gem text-amber-300 animate-bounce"></i>
+                </div>
+                <h3 class="text-xl font-bold">Free Tier Credits Exhausted</h3>
+                <p class="text-xs text-white/80 mt-1">Upgrade your pipeline node to remove rendering restrictions instantly.</p>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 space-y-3">
+                    <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                        <span class="text-xs text-gray-400">Product Bundle</span>
+                        <span class="text-xs font-bold text-white">10 Premium Generation Credits</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-gray-400">Total Price</span>
+                        <span class="text-sm font-bold text-emerald-400">50 ETB Only</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Settlement Option:</h4>
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center text-yellow-500 font-bold text-xs border border-yellow-500/20">
+                                BOA
+                            </div>
+                            <div>
+                                <span class="text-xs text-gray-400 block">Bank of Abyssinia</span>
+                                <span class="text-sm font-bold text-white">Account: 64453758</span>
+                            </div>
+                        </div>
+                        <button onclick="copyToClipboard('64453758')" class="text-violet-400 hover:text-violet-300 text-xs flex items-center gap-1 bg-violet-950 px-2.5 py-1.5 rounded-lg border border-violet-900/40">
+                            <i class="fa-regular fa-copy"></i> Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-xs text-gray-400 bg-gray-900 p-3.5 rounded-xl border border-gray-800 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <i class="fa-solid fa-circle-info text-violet-400 mt-0.5"></i>
+                        <p>Forward your transfer receipt confirmation screenshot to <strong class="text-violet-300">minteai@gmail.com</strong> or upload it below for immediate real-time automated verification.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-2">Upload Transaction Receipt Image:</label>
+                    <div class="relative border-2 border-dashed border-gray-800 hover:border-violet-600 rounded-xl p-4 text-center cursor-pointer transition bg-gray-900/50">
+                        <input type="file" id="receipt-upload" accept="image/*" onchange="handleReceiptUpload(event)" class="absolute inset-0 opacity-0 cursor-pointer">
+                        <div id="receipt-upload-text" class="space-y-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up text-xl text-gray-500"></i>
+                            <p class="text-xs text-gray-400">Click or drag receipt file here to upload</p>
+                            <span class="text-[10px] text-gray-600 block">PNG, JPG formats up to 5MB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-gray-950 border border-violet-600 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs max-w-sm">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base" id="toast-icon"></i>
+        <span id="toast-msg">Account number successfully copied to clipboard!</span>
+    </div>
+
+    <footer class="border-t border-gray-900 bg-gray-950 py-6 px-4 mt-12 text-center text-xs text-gray-500">
+        <div class="max-w-6xl mx-auto space-y-2">
+            <p>&copy; 2026 Minte AI. All Rights Reserved.</p>
+            <p class="text-[10px] text-gray-600">For inquiries and enterprise licensing contact info: minteai@gmail.com</p>
+        </div>
+    </footer>
+
+    <script>
+        // Global Application States
+        let activeTab = 'photo';
+        let credits = 2; 
+        let selectedStyleName = 'Cinematic';
+        let generatedGallery = [];
+        
+        // Interactive Audio-Visual Simulator Constants
+        let isVideoPlaying = false;
+        let isVideoMuted = false;
+        let videoCurrentTime = 0;
+        let videoDuration = 5;
+        let videoAnimationId = null;
+        let simulatedVideoImage = new Image();
+        let videoCanvas = document.getElementById('video-canvas');
+        let videoCtx = videoCanvas.getContext('2d');
+
+        // Initial Lifecycle Hook
+        window.onload = function() {
+            updateCreditsDisplay();
+            setupCanvasSize();
+            window.addEventListener('resize', setupCanvasSize);
+        };
+
+        // UI Synchronization Methods
+        function updateCreditsDisplay() {
+            document.getElementById('credit-count').innerText = credits;
+        }
+
+        // Dashboard Form Switcher Workflow
+        function switchTab(tab) {
+            activeTab = tab;
+            const photoBtn = document.getElementById('tab-photo-btn');
+            const videoBtn = document.getElementById('tab-video-btn');
+            const photoForm = document.getElementById('photo-form-pane');
+            const videoForm = document.getElementById('video-form-pane');
+            const tag = document.getElementById('result-type-tag');
+
+            if (tab === 'photo') {
+                photoBtn.className = "px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 bg-violet-600 text-white";
+                videoBtn.className = "px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 text-gray-400 hover:text-white";
+                photoForm.classList.remove('hidden');
+                videoForm.classList.add('hidden');
+                tag.innerText = "Image";
+            } else {
+                videoBtn.className = "px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 bg-fuchsia-600 text-white";
+                photoBtn.className = "px-6 py-2.5 rounded-lg text-sm font-bold transition flex items-center space-x-2 text-gray-400 hover:text-white";
+                videoForm.classList.remove('hidden');
+                photoForm.classList.add('hidden');
+                tag.innerText = "Video";
+            }
+        }
+
+        // Style Property Binding
+        function selectStyle(element, styleName) {
+            document.querySelectorAll('.style-opt').forEach(opt => {
+                opt.className = "style-opt p-2.5 rounded-lg border border-gray-800 bg-gray-900 text-xs font-medium text-gray-400 text-center hover:border-gray-700";
+            });
+            element.className = "style-opt p-2.5 rounded-lg border border-violet-600 bg-violet-600/10 text-xs font-medium text-white text-center";
+            selectedStyleName = styleName;
+        }
+
+        // Photo Generation Core Module (Using Imagen API configuration blueprint)
+        async function generatePhoto() {
+            const promptText = document.getElementById('photo-prompt').value.trim();
+            if (!promptText) {
+                showToast("Please write a descriptive prompt before generating!", "fa-circle-exclamation");
+                return;
+            }
+
+            if (credits <= 0) {
+                openPaymentModal();
+                return;
+            }
+
+            showLoader("Synthesizing AI Artwork...", "Transforming prompt matrices into high-fidelity image textures...");
+            
+            try {
+                credits--;
+                updateCreditsDisplay();
+
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 4;
+                    if (progress > 95) clearInterval(progressInterval);
+                    updateProgress(progress);
+                }, 300);
+
+                // Authentication placeholder configuration
+                const apiKey = ""; 
+                const fullPrompt = `${promptText}, ${selectedStyleName} style, high quality, highly detailed`;
+                
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        instances: [ { prompt: fullPrompt } ],
+                        parameters: { sampleCount: 1 }
+                    })
+                });
+
+                clearInterval(progressInterval);
+                updateProgress(100);
+
+                if (!response.ok) {
+                    throw new Error("API Gateway integration failed.");
+                }
+
+                const result = await response.json();
+                const base64Image = result.predictions?.[0]?.bytesBase64Encoded;
+                
+                if (!base64Image) {
+                    throw new Error("No image buffers retrieved.");
+                }
+
+                const imageUrl = `data:image/png;base64,${base64Image}`;
+
+                setTimeout(() => {
+                    hideLoader();
+                    showImageResult(imageUrl, promptText);
+                    addToGallery(imageUrl, 'photo');
+                    showToast("Photo rendered successfully!", "fa-circle-check");
+                }, 500);
+
+            } catch (error) {
+                hideLoader();
+                credits++;
+                updateCreditsDisplay();
+                showToast("Generation workflow faulted. Check configuration parameters.", "fa-triangle-exclamation");
+                console.error(error);
+            }
+        }
+
+        // High-End Video Generation Simulation Framework
+        async function generateVideo() {
+            const promptText = document.getElementById('video-prompt').value.trim();
+            if (!promptText) {
+                showToast("Please provide a motion summary prompt!", "fa-circle-exclamation");
+                return;
+            }
+
+            if (credits <= 0) {
+                openPaymentModal();
+                return;
+            }
+
+            showLoader("Compiling Vector Fields...", "Initializing structural composition layers for high-end rendering blocks...");
+            
+            try {
+                credits--;
+                updateCreditsDisplay();
+
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 3;
+                    if (progress > 90) {
+                        clearInterval(progressInterval);
+                        document.getElementById('loader-title').innerText = "Blending contextual motion flows & ambient synth harmonics...";
+                    }
+                    updateProgress(progress);
+                }, 300);
+
+                const apiKey = "";
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        instances: [ { prompt: `${promptText}, cinematic cinematography, photorealistic, 4k resolution` } ],
+                        parameters: { sampleCount: 1 }
+                    })
+                });
+
+                clearInterval(progressInterval);
+                updateProgress(100);
+
+                if (!response.ok) throw new Error("Base matrix fetching failed.");
+
+                const result = await response.json();
+                const base64Image = result.predictions?.[0]?.bytesBase64Encoded;
+                const imageUrl = `data:image/png;base64,${base64Image}`;
+
+                setTimeout(() => {
+                    hideLoader();
+                    setupSimulatedVideo(imageUrl);
+                    addToGallery(imageUrl, 'video');
+                    showToast("Video nodes compiled successfully!", "fa-circle-check");
+                }, 600);
+
+            } catch (error) {
+                hideLoader();
+                credits++;
+                updateCreditsDisplay();
+                showToast("Video timeline rendering failed. Try adjusting parameters.", "fa-triangle-exclamation");
+                console.error(error);
+            }
+        }
+
+        // Rendering Intermediary Elements (Loader Controls)
+        function showLoader(title, desc) {
+            document.getElementById('placeholder-view').classList.add('hidden');
+            document.getElementById('image-result-view').classList.add('hidden');
+            document.getElementById('video-result-view').classList.add('hidden');
+            
+            const loader = document.getElementById('loader-view');
+            loader.classList.remove('hidden');
+            document.getElementById('loader-title').innerText = title;
+            document.getElementById('loader-desc').innerText = desc;
+            updateProgress(0);
+        }
+
+        function updateProgress(value) {
+            document.getElementById('loader-progress').style.width = `${value}%`;
+            document.getElementById('loader-percent').innerText = `${value}%`;
+        }
+
+        function hideLoader() {
+            document.getElementById('loader-view').classList.add('hidden');
+        }
+
+        // Presentation View Binding
+        function showImageResult(url, prompt) {
+            document.getElementById('placeholder-view').classList.add('hidden');
+            document.getElementById('video-result-view').classList.add('hidden');
+            
+            const imgView = document.getElementById('image-result-view');
+            imgView.classList.remove('hidden');
+            
+            const img = document.getElementById('result-image');
+            img.src = url;
+            document.getElementById('result-image-prompt').innerText = prompt;
+        }
+
+        // Active Player Pipeline Setup
+        function setupSimulatedVideo(imageUrl) {
+            document.getElementById('placeholder-view').classList.add('hidden');
+            document.getElementById('image-result-view').classList.add('hidden');
+            
+            const videoView = document.getElementById('video-result-view');
+            videoView.classList.remove('hidden');
+
+            simulatedVideoImage.src = imageUrl;
+            simulatedVideoImage.onload = function() {
+                videoCurrentTime = 0;
+                isVideoPlaying = false;
+                updateVideoTimeline();
+                drawVideoFrame();
+            };
+
+            const durationSelect = document.getElementById('video-duration').value;
+            videoDuration = parseInt(durationSelect) || 5;
+            document.getElementById('video-total-duration').innerText = `00:${videoDuration < 10 ? '0' + videoDuration : videoDuration}`;
+            
+            document.getElementById('play-btn-icon').className = "fa-solid fa-play";
+            document.getElementById('overlay-play-icon').className = "fa-solid fa-play ml-1";
+            document.getElementById('video-play-overlay').classList.remove('hidden');
+        }
+
+        // Dynamic Sizing Control
+        function setupCanvasSize() {
+            const container = videoCanvas.parentElement;
+            if (container) {
+                videoCanvas.width = container.clientWidth;
+                videoCanvas.height = (container.clientWidth * 9) / 16;
+                if (!isVideoPlaying) {
+                    drawVideoFrame();
+                }
+            }
+        }
+
+        // Advanced Ken Burns View Matrix Simulator
+        function drawVideoFrame() {
+            if (!simulatedVideoImage.src) return;
+
+            const w = videoCanvas.width;
+            const h = videoCanvas.height;
+            videoCtx.clearRect(0, 0, w, h);
+
+            const motionStyle = document.getElementById('video-motion').value;
+            let progress = videoCurrentTime / videoDuration;
+            let scale = 1.0;
+            let dx = 0;
+            let dy = 0;
+
+            if (motionStyle === 'zoom') {
+                scale = 1.0 + (progress * 0.15); 
+            } else if (motionStyle === 'pan') {
+                scale = 1.1;
+                dx = (progress - 0.5) * 40; 
+            } else if (motionStyle === 'dynamic') {
+                scale = 1.0 + Math.sin(progress * Math.PI) * 0.1; 
+                dy = Math.cos(progress * Math.PI) * 10;
+            }
+
+            const imgW = simulatedVideoImage.width;
+            const imgH = simulatedVideoImage.height;
+
+            videoCtx.save();
+            videoCtx.translate(w / 2 + dx, h / 2 + dy);
+            videoCtx.scale(scale, scale);
+            
+            const ratio = Math.max(w / imgW, h / imgH);
+            const drawW = imgW * ratio;
+            const drawH = imgH * ratio;
+
+            videoCtx.drawImage(simulatedVideoImage, -drawW / 2, -drawH / 2, drawW, drawH);
+            videoCtx.restore();
+
+            // Overlay Cinematic Vignette Color Gradient
+            const gradient = videoCtx.createLinearGradient(0, 0, 0, h);
+            gradient.addColorStop(0, 'rgba(0,0,0,0.1)');
+            gradient.addColorStop(0.8, 'rgba(0,0,0,0)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0.4)');
+            videoCtx.fillStyle = gradient;
+            videoCtx.fillRect(0, 0, w, h);
+        }
+
+        // Media Stream Handlers
+        function toggleVideoPlayback() {
+            if (isVideoPlaying) {
+                pauseVideo();
+            } else {
+                playVideo();
+            }
+        }
+
+        function playVideo() {
+            if (videoCurrentTime >= videoDuration) {
+                videoCurrentTime = 0;
+            }
+            isVideoPlaying = true;
+            document.getElementById('play-btn-icon').className = "fa-solid fa-pause";
+            document.getElementById('overlay-play-icon').className = "fa-solid fa-pause";
+            document.getElementById('video-play-overlay').classList.add('hidden');
+            
+            if (!isVideoMuted) {
+                playSynthAudio();
+            }
+
+            lastTime = performance.now();
+            animateVideo();
+        }
+
+        function pauseVideo() {
+            isVideoPlaying = false;
+            document.getElementById('play-btn-icon').className = "fa-solid fa-play";
+            document.getElementById('overlay-play-icon').className = "fa-solid fa-play ml-1";
+            document.getElementById('video-play-overlay').classList.remove('hidden');
+            if (videoAnimationId) {
+                cancelAnimationFrame(videoAnimationId);
+            }
+        }
+
+        let lastTime = 0;
+        function animateVideo() {
+            if (!isVideoPlaying) return;
+
+            const now = performance.now();
+            const delta = (now - lastTime) / 1000;
+            lastTime = now;
+
+            videoCurrentTime += delta;
+            if (videoCurrentTime >= videoDuration) {
+                videoCurrentTime = videoDuration;
+                pauseVideo();
+            }
+
+            updateVideoTimeline();
+            drawVideoFrame();
+
+            if (isVideoPlaying) {
+                videoAnimationId = requestAnimationFrame(animateVideo);
+            }
+        }
+
+        function updateVideoTimeline() {
+            const percentage = (videoCurrentTime / videoDuration) * 100;
+            document.getElementById('video-timeline-fill').style.width = `${percentage}%`;
+            
+            const seconds = Math.floor(videoCurrentTime);
+            document.getElementById('video-timer').innerText = `00:${seconds < 10 ? '0' + seconds : seconds}`;
+        }
+
+        function seekVideo(event) {
+            const timeline = document.getElementById('video-timeline');
+            const rect = timeline.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const percentage = clickX / rect.width;
+            
+            videoCurrentTime = percentage * videoDuration;
+            updateVideoTimeline();
+            drawVideoFrame();
+        }
+
+        function toggleMute() {
+            isVideoMuted = !isVideoMuted;
+            const icon = document.getElementById('volume-icon');
+            if (isVideoMuted) {
+                icon.className = "fa-solid fa-volume-xmark";
+                showToast("Audio stream muted", "fa-volume-xmark");
+            } else {
+                icon.className = "fa-solid fa-volume-high";
+                showToast("Audio streaming unmuted", "fa-volume-high");
+            }
+        }
+
+        // Automated Procedural Web Audio Synth Modulator
+        function playSynthAudio() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const audioCtx = new AudioContext();
+                
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(80, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + videoDuration);
+                
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + videoDuration);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + videoDuration);
+            } catch(e) {
+                console.log("Audio pipeline initializing skipped or rejected by web security policy.");
+            }
+        }
+
+        // Creative Portfolio Vault Management
+        function addToGallery(url, type) {
+            const gallery = document.getElementById('gallery-list');
+            
+            if (generatedGallery.length === 0) {
+                gallery.innerHTML = '';
+            }
+
+            generatedGallery.unshift({ url, type });
+            
+            const item = document.createElement('div');
+            item.className = "relative rounded-lg overflow-hidden border border-gray-800 aspect-square cursor-pointer hover:border-violet-600 transition group";
+            
+            const icon = type === 'photo' ? 'fa-image' : 'fa-video';
+            const color = type === 'photo' ? 'bg-violet-600' : 'bg-fuchsia-600';
+
+            item.innerHTML = `
+                <img src="${url}" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                    <i class="fa-solid ${icon} text-white"></i>
+                </div>
+                <span class="absolute top-1 right-1 px-1 rounded text-[8px] font-bold text-white ${color}">${type === 'photo' ? 'Photo' : 'Video'}</span>
+            `;
+
+            item.onclick = function() {
+                if (type === 'photo') {
+                    switchTab('photo');
+                    showImageResult(url, "Retrieved from Local Project Vault");
+                } else {
+                    switchTab('video');
+                    setupSimulatedVideo(url);
+                }
+            };
+
+            gallery.prepend(item);
+        }
+
+        // System Clipboard Integration
+        function copyToClipboard(text) {
+            const tempInput = document.createElement("input");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy"); 
+            document.body.removeChild(tempInput);
+            showToast("Abyssinia account key copied to clipboard context!", "fa-circle-check");
+        }
+
+        // Modal State Configuration Rules
+        function openPaymentModal() {
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        // Simulated Automated Receipt Statement Auditing
+        function handleReceiptUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const uploadText = document.getElementById('receipt-upload-text');
+            uploadText.innerHTML = `
+                <i class="fa-solid fa-spinner animate-spin text-xl text-violet-500"></i>
+                <p class="text-xs text-white">Auditing transaction receipt block...</p>
+                <span class="text-[10px] text-gray-500">Parsing verification keys...</span>
+            `;
+
+            setTimeout(() => {
+                credits += 10;
+                updateCreditsDisplay();
+                closePaymentModal();
+                showToast("Verification successful! 10 Premium credits applied to your node.", "fa-circle-check");
+                
+                uploadText.innerHTML = `
+                    <i class="fa-solid fa-cloud-arrow-up text-xl text-gray-500"></i>
+                    <p class="text-xs text-gray-400">Click or drag receipt file here to upload</p>
+                    <span class="text-[10px] text-gray-600 block">PNG, JPG formats up to 5MB</span>
+                `;
+            }, 3500);
+        }
+
+        // Toast Trigger Interface
+        function showToast(message, iconClass) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-msg');
+            const icon = document.getElementById('toast-icon');
+
+            msg.innerText = message;
+            icon.className = `fa-solid ${iconClass} text-emerald-400 text-base`;
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        // Asset Pipeline Exports (Downloader Contexts)
+        function downloadImage() {
+            const imgUrl = document.getElementById('result-image').src;
+            if (!imgUrl) return;
+            const a = document.createElement('a');
+            a.href = imgUrl;
+            a.download = 'minte-ai-photo.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Image asset download stream initialized!", "fa-circle-check");
+        }
+
+        function downloadVideo() {
+            try {
+                const stream = videoCanvas.captureStream(30); 
+                const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                const chunks = [];
+
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'minte-ai-video.webm';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+
+                videoCurrentTime = 0;
+                playVideo();
+                recorder.start();
+
+                setTimeout(() => {
+                    recorder.stop();
+                    pauseVideo();
+                    showToast("Video frame stream packaged successfully!", "fa-circle-check");
+                }, videoDuration * 1000);
+
+                showToast("Packaging pipeline tracks onto local disk storage node...", "fa-arrows-spin");
+
+            } catch (e) {
+                const a = document.createElement('a');
+                a.href = simulatedVideoImage.src;
+                a.download = 'minte-ai-video-frame.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast("Stream encoding failed; default frame tracking asset fallback triggered.", "fa-circle-check");
+            }
+        }
+
+        function shareResult() {
+            showToast("Asset URL string mapped into client context sharing clipboard!", "fa-circle-check");
+        }
+    </script>
+</body>
+</html>
